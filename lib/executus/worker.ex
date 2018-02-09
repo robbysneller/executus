@@ -1,0 +1,88 @@
+defmodule Executus.Worker do
+  use GenServer
+
+  import ShorterMaps
+
+  @type ospid() :: integer()
+  @type osgid() :: integer()
+
+  defmodule State do
+    @moduledoc false
+    defstruct [
+      caller_pid: nil,
+      cmd: nil,
+      cmd_opts: [],
+      erlexec_ref: nil,
+      ospid: nil,
+    ]
+  end
+
+  ##############################
+  # API
+  ##############################
+
+  def start_link(opts) do
+    GenServer.start_link(__MODULE__, opts)
+  end
+
+  def send(exec_pid, data) do
+    GenServer.cast(exec_pid, {:send, data})
+  end
+
+  def stop(exec_pid, sync) do
+    if sync do
+      GenServer.call(exec_pid, :stop_and_wait)
+    else
+      GenServer.call(exec_pid, :stop)
+    end
+  end
+
+  ##############################
+  # GenServer Callbacks
+  ##############################
+
+  def init(opts) do
+    caller_pid = opts[:caller_pid]
+    cmd = opts[:cmd]
+    cmd_opts = opts[:cmd_opts]
+    {:ok, erlexec_pid, ospid} = :exec.run(cmd, [:stdin, :stdout, :stderr] ++ cmd_opts)
+    erlexec_ref = Process.monitor(erlexec_pid)
+    state = ~M{%State caller_pid, cmd, cmd_opts, erlexec_ref, ospid}
+    {:ok, state}
+  end
+
+  def handle_call(:stop, _from, ~M{%State ospid} = state) do
+    {:reply, :exec.stop(ospid), state}
+  end
+
+  def handle_call(:stop_and_wait, _from, ~M{%State ospid} = state) do
+    {:reply, :exec.stop_and_wait(ospid, 5000), state}
+  end
+
+  def handle_cast({:send, data}, ~M{%State ospid} = state) do
+    :exec.send(ospid, data)
+    {:noreply, state}
+  end
+
+  def handle_info({:stderr, _ospid, data}, ~M{%State caller_pid} = state) do
+    Process.send(caller_pid, {self(), :data, :err, data}, [])
+    {:noreply, state}
+  end
+  def handle_info({:stdout, _ospid, data}, ~M{%State caller_pid} = state) do
+    Process.send(caller_pid, {self(), :data, :out, data}, [])
+    {:noreply, state}
+  end
+
+  def handle_info({:DOWN, _ref, :process, _pid, :normal}, state) do
+    {:noreply, state}
+  end
+  def handle_info({:DOWN, _ref, :process, _pid, :killed}, ~M{%State caller_pid} = state) do
+    Process.send(caller_pid, ~M{%Executus.Result status: :erlexec_process_crashed}, [])
+    {:noreply, state}
+  end
+  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, status}}, ~M{%State caller_pid} = state) do
+    Process.send(caller_pid, ~M{%Executus.Result status: :exec.status(status)}, [])
+    {:noreply, state}
+  end
+
+end
