@@ -21,12 +21,16 @@ defmodule Executus do
   @type cmd_opts :: [cmd_opt]
 
   defmodule Result do
-    @moduledoc false
+    @moduledoc """
+    A struct containing the result of running a program after it has
+    terminated.
+    """
     defstruct [
       err: nil,
       out: nil,
       status: nil,
     ]
+    @type t :: %__MODULE__{}
   end
 
   @doc """
