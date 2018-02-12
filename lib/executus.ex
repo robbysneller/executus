@@ -14,8 +14,9 @@ defmodule Executus do
     {:sync, boolean} |
     {:cd, Path.t} |
     {:user, String.t} |
-    {:stdout, :stderr | nil} |
-    {:stderr, :stdout | nil}
+    {:stdout, :stderr} |
+    {:stderr, :stdout} |
+    {:redirect, boolean}
 
   @type cmd_opts :: [cmd_opt]
 
@@ -42,6 +43,11 @@ defmodule Executus do
         true -> Keyword.pop(cmd_opts, :sync)
         false -> {true, cmd_opts}
       end
+    {redirect, cmd_opts} =
+      case Keyword.has_key?(cmd_opts, :redirect) do
+        true -> Keyword.pop(cmd_opts, :redirect)
+        false -> {false, cmd_opts}
+      end
     cmd = String.to_charlist(cmd)
     cmd_opts = Enum.map(cmd_opts, fn {key, value} ->
       if is_binary(value) do
@@ -58,7 +64,7 @@ defmodule Executus do
       {:status, status} = :exec.status(status)
       ~M{%Result err: Keyword.get(output, :stderr), out: Keyword.get(output, :stdout), status}
     else
-      Executus.Worker.DynamicSupervisor.start_child(self(), cmd, cmd_opts)
+      Executus.Worker.DynamicSupervisor.start_child(self(), cmd, redirect, cmd_opts)
     end
   end
 

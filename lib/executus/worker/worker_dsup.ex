@@ -9,12 +9,12 @@ defmodule Executus.Worker.DynamicSupervisor do
     DynamicSupervisor.start_link(__MODULE__, [], [name: __MODULE__])
   end
 
-  def start_child(caller_pid, cmd, cmd_opts) do
+  def start_child(caller_pid, cmd, redirect, cmd_opts) do
     spec = Supervisor.Spec.worker(
       Executus.Worker,
-      [[{:caller_pid, caller_pid}, {:cmd, cmd}, {:cmd_opts, cmd_opts}]]
+      [[{:caller_pid, caller_pid}, {:cmd, cmd}, {:redirect, redirect}, {:cmd_opts, cmd_opts}]]
     )
-    result = {:ok, pid} = DynamicSupervisor.start_child(__MODULE__, spec)
+    {:ok, _pid} = DynamicSupervisor.start_child(__MODULE__, spec)
   end
 
   ##############################

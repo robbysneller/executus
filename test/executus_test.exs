@@ -74,4 +74,9 @@ defmodule ExecutusTest do
     assert :normal = Executus.halt(worker_pid, true)
   end
 
+  test "redirect" do
+    assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [sync: false, redirect: true])
+    assert_receive {^worker_pid, :data, :out, _data}
+  end
+
 end

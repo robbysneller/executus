@@ -14,6 +14,7 @@ defmodule Executus.Worker do
       cmd_opts: [],
       erlexec_ref: nil,
       ospid: nil,
+      redirect: false,
     ]
   end
 
@@ -44,10 +45,11 @@ defmodule Executus.Worker do
   def init(opts) do
     caller_pid = opts[:caller_pid]
     cmd = opts[:cmd]
+    redirect = opts[:redirect]
     cmd_opts = opts[:cmd_opts]
     {:ok, erlexec_pid, ospid} = :exec.run(cmd, [:stdin, :stdout, :stderr] ++ cmd_opts)
     erlexec_ref = Process.monitor(erlexec_pid)
-    state = ~M{%State caller_pid, cmd, cmd_opts, erlexec_ref, ospid}
+    state = ~M{%State caller_pid, cmd, cmd_opts, erlexec_ref, ospid, redirect}
     {:ok, state}
   end
 
@@ -64,8 +66,12 @@ defmodule Executus.Worker do
     {:noreply, state}
   end
 
-  def handle_info({:stderr, _ospid, data}, ~M{%State caller_pid} = state) do
-    Process.send(caller_pid, {self(), :data, :err, data}, [])
+  def handle_info({:stderr, _ospid, data}, ~M{%State caller_pid, redirect} = state) do
+    if redirect do
+      Process.send(caller_pid, {self(), :data, :out, data}, [])
+    else
+      Process.send(caller_pid, {self(), :data, :err, data}, [])
+    end
     {:noreply, state}
   end
   def handle_info({:stdout, _ospid, data}, ~M{%State caller_pid} = state) do
