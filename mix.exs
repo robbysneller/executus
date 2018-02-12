@@ -6,8 +6,12 @@ defmodule Executus.Mixfile do
       app: :executus,
       version: "0.1.0",
       elixir: "~> 1.6",
+      build_embedded: Mix.env == :prod,
       start_permanent: Mix.env == :prod,
-      deps: deps()
+      description: description(),
+      package: package(),
+      deps: deps(),
+      name: "Executus",
     ]
   end
 
@@ -15,15 +19,32 @@ defmodule Executus.Mixfile do
   def application do
     [
       extra_applications: [:erlexec, :logger],
-      mod: {Executus.Application, []}
+      mod: {Executus.Application, []},
     ]
   end
 
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
+      {:ex_doc, "~> 0.16", only: :dev, runtime: false},
       {:erlexec, "~> 1.7"},
       {:shorter_maps, "~> 2.0"},
     ]
   end
+
+  defp description() do
+    "A Majordomo for your OS!"
+  end
+
+
+  defp package() do
+    [
+      name: "executus",
+      files: ["lib", "mix.exs", "README*"],
+      maintainers: ["Jackson Hayward"],
+      licenses: ["Apache 2.0"],
+      links: %{"Hex.pm" => "https://hex.pm/packages/executus"}
+    ]
+  end
+
 end

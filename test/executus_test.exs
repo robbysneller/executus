@@ -30,8 +30,7 @@ defmodule ExecutusTest do
   end
 
   test "sync Executus call" do
-    assert %Executus.Result{err: nil, out: ["tech\n"], status: 0}
-     = Executus.execute("whoami")#, sync: true)
+    assert %Executus.Result{err: nil, out: ["tech\n"], status: 0} = Executus.execute("whoami")#, sync: true)
   end
 
   test "kill os process" do
