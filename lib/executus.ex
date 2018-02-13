@@ -56,6 +56,8 @@ defmodule Executus do
     cmd_opts = Enum.map(cmd_opts, fn {key, value} ->
       if is_binary(value) do
         {key, String.to_charlist(value)}
+      else
+        {key, value}
       end
     end)
     if sync do

@@ -21,10 +21,9 @@ use Mix.Config
 #     config :logger, level: :info
 #
 
-config :erlexec,
-  root: :root,
-  limit_users: {:limit_users, ['tech']},
-  user: {:user, 'tech'}
+config :erlexec, limit_users: ['tech']
+config :erlexec, root: true
+config :erlexec, user: 'tech'
 
 # It is also possible to import configuration files, relative to this
 # directory. For example, you can emulate configuration per environment

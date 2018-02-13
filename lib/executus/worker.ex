@@ -82,6 +82,10 @@ defmodule Executus.Worker do
   def handle_info({:DOWN, _ref, :process, _pid, :normal}, state) do
     {:noreply, state}
   end
+  def handle_info({:DOWN, _ref, :process, _pid, :port_closed}, ~M{%State caller_pid} = state) do
+    Process.send(caller_pid, ~M{%Executus.Result status: :erlexec_process_crashed}, [])
+    {:noreply, state}
+  end
   def handle_info({:DOWN, _ref, :process, _pid, :killed}, ~M{%State caller_pid} = state) do
     Process.send(caller_pid, ~M{%Executus.Result status: :erlexec_process_crashed}, [])
     {:noreply, state}
@@ -90,5 +94,6 @@ defmodule Executus.Worker do
     Process.send(caller_pid, ~M{%Executus.Result status: :exec.status(status)}, [])
     {:noreply, state}
   end
+
 
 end

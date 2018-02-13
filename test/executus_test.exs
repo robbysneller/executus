@@ -25,15 +25,18 @@ defmodule ExecutusTest do
   end
 
   test "async Executus call" do
+    :exec.debug(0)
     {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     assert_receive {^worker_pid, :data, :out, _data}
   end
 
   test "sync Executus call" do
+    :exec.debug(0)
     assert %Executus.Result{err: nil, out: ["tech\n"], status: 0} = Executus.execute("whoami")#, sync: true)
   end
 
   test "kill os process" do
+    :exec.debug(0)
     {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     Executus.execute("pkill -f " <> @while_script)
     assert_receive {^worker_pid, :data, :out, _data}
@@ -41,6 +44,8 @@ defmodule ExecutusTest do
   end
 
   test "kill erlexec process" do
+    :exec.debug(0)
+    Executus.execute("sudo pkill -f " <> @while_script)
     {:ok, _worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @while_script)
     Enum.each(String.split(List.first(out)),
@@ -52,30 +57,40 @@ defmodule ExecutusTest do
   end
 
   test "pass Executus bad command" do
+    :exec.debug(0)
     assert %Executus.Result{err: _result, out: nil, status: 127} = Executus.execute("sfdgsdgfkaf")
     assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [sync: false])
     assert_receive {^worker_pid, :data, :err, _data}
   end
 
   test "send message to process" do
+    :exec.debug(0)
     {:ok, worker_pid} = Executus.execute(@echo_script, [sync: false, cd: @path])
     :ok = Executus.issue(worker_pid, "These mortal infidels, my lord! They have invaded your sanctum and seek to steal your secrets!\n")
     assert_receive {^worker_pid, :data, :out, _data}
   end
 
   test "stop process" do
+    :exec.debug(0)
     assert {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     assert :ok = Executus.halt(worker_pid, false)
   end
 
   test "stop and wait for process" do
+    :exec.debug(0)
     assert {:ok, worker_pid} = Executus.execute(@sleep_script, [sync: false, cd: @path])
     assert :normal = Executus.halt(worker_pid, true)
   end
 
   test "redirect" do
+    :exec.debug(0)
     assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [sync: false, redirect: true])
     assert_receive {^worker_pid, :data, :out, _data}
+  end
+
+  test "sudo" do
+    :exec.debug(1)
+    assert {:ok, _worker_pid} = Executus.execute("sudo " <> @while_script, [sync: false, cd: @path])
   end
 
 end
