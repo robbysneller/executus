@@ -79,19 +79,24 @@ defmodule Executus.Worker do
     {:noreply, state}
   end
 
-  def handle_info({:DOWN, _ref, :process, _pid, :normal}, state) do
+  def handle_info({:DOWN, _ref, :process, _pid, :normal}, ~M{%State caller_pid} = state) do
+    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: 0}}, [])
     {:noreply, state}
   end
   def handle_info({:DOWN, _ref, :process, _pid, :port_closed}, ~M{%State caller_pid} = state) do
-    Process.send(caller_pid, ~M{%Executus.Result status: :erlexec_process_crashed}, [])
+    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
     {:noreply, state}
   end
   def handle_info({:DOWN, _ref, :process, _pid, :killed}, ~M{%State caller_pid} = state) do
-    Process.send(caller_pid, ~M{%Executus.Result status: :erlexec_process_crashed}, [])
+    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
     {:noreply, state}
   end
   def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, status}}, ~M{%State caller_pid} = state) do
-    Process.send(caller_pid, ~M{%Executus.Result status: :exec.status(status)}, [])
+    case :exec.status(status) do
+      {:status, status} -> status
+      {:signal, status, false} -> status
+    end
+    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status}}, [])
     {:noreply, state}
   end
 

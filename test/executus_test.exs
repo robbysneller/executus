@@ -32,7 +32,7 @@ defmodule ExecutusTest do
 
   test "sync Executus call" do
     :exec.debug(0)
-    assert %Executus.Result{err: nil, out: ["tech\n"], status: 0} = Executus.execute("whoami")#, sync: true)
+    assert %Executus.Result{err: nil, out: ["tech\n"], status: 0} = Executus.execute("whoami", [user: "tech"])#, sync: true)
   end
 
   test "kill os process" do
@@ -40,7 +40,7 @@ defmodule ExecutusTest do
     {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     Executus.execute("pkill -f " <> @while_script)
     assert_receive {^worker_pid, :data, :out, _data}
-    assert_receive %Executus.Result{err: nil, out: nil, status: {:signal, :sigterm, false}}
+    assert_receive {_pid, :result, %Executus.Result{err: nil, out: nil, status: 15}}
   end
 
   test "kill erlexec process" do
@@ -53,7 +53,7 @@ defmodule ExecutusTest do
         Process.exit(:exec.pid(String.to_integer(ospid)), :kill)
       end
     )
-    assert_receive %Executus.Result{err: nil, out: nil, status: :erlexec_process_crashed}
+    assert_receive {_pid, :result, %Executus.Result{err: nil, out: nil, status: :erlexec_process_crashed}}
   end
 
   test "pass Executus bad command" do
@@ -89,7 +89,7 @@ defmodule ExecutusTest do
   end
 
   test "sudo" do
-    :exec.debug(1)
+    :exec.debug(0)
     assert {:ok, _worker_pid} = Executus.execute("sudo " <> @while_script, [sync: false, cd: @path])
   end
 
