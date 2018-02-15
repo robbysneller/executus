@@ -40,7 +40,7 @@ defmodule ExecutusTest do
     {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     Executus.execute("pkill -f " <> @while_script)
     assert_receive {^worker_pid, :data, :out, _data}
-    assert_receive {_pid, :result, %Executus.Result{err: nil, out: nil, status: 15}}
+    assert_receive {_pid, :result, %Executus.Result{err: nil, out: nil, status: :sigterm}}
   end
 
   test "kill erlexec process" do

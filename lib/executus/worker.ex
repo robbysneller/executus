@@ -91,11 +91,12 @@ defmodule Executus.Worker do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
     {:noreply, state}
   end
-  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, status}}, ~M{%State caller_pid} = state) do
-    case :exec.status(status) do
-      {:status, status} -> status
-      {:signal, status, false} -> status
-    end
+  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, exec_status}}, ~M{%State caller_pid} = state) do
+    status =
+      case :exec.status(exec_status) do
+        {:status, status} -> status
+        {:signal, status, _boolean} -> status
+      end
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status}}, [])
     {:noreply, state}
   end

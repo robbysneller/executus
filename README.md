@@ -27,8 +27,7 @@ for Erlexec to the config.exs file.
 ```elixir
 use Mix.Config
 
-config :erlexec,
-  root: :root,
-  limit_users: {:limit_users, ['some_list_of_users_who_can_run_commands']},
-  user: {:user, 'the_user_that_runs_sudo_commands'}
+config :erlexec, limit_users: ['some_list_of_users_who_can_run_commands']
+config :erlexec, root: true
+config :erlexec, user: 'user_who_will_run_sudo_commands'
 ```
