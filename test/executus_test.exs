@@ -37,6 +37,7 @@ defmodule ExecutusTest do
 
   test "kill os process" do
     :exec.debug(0)
+    Executus.execute("sudo pkill -f " <> @while_script)
     {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
     Executus.execute("pkill -f " <> @while_script)
     assert_receive {^worker_pid, :data, :out, _data}
@@ -91,6 +92,12 @@ defmodule ExecutusTest do
   test "sudo" do
     :exec.debug(0)
     assert {:ok, _worker_pid} = Executus.execute("sudo " <> @while_script, [sync: false, cd: @path])
+  end
+
+  test "shackle to task" do
+    :exec.debug(0)
+    assert {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
+    assert :ok = Executus.shackle(worker_pid)
   end
 
 end

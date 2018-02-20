@@ -70,12 +70,24 @@ defmodule Executus do
       {:status, status} = :exec.status(status)
       ~M{%Result err: Keyword.get(output, :stderr), out: Keyword.get(output, :stdout), status}
     else
-      Executus.Worker.DynamicSupervisor.start_child(self(), cmd, redirect, cmd_opts)
+      {:ok, _worker_pid} = Executus.Worker.DynamicSupervisor.start_child(self(), cmd, redirect, cmd_opts)
     end
   end
 
   @doc """
-  Command Executus to issue a decree to your tasks
+  Command Executus to link you to your task.
+  """
+  @spec shackle(pid()) :: :ok | {:error, any()}
+  def shackle(worker_pid) do
+    if Process.link(worker_pid) do
+      :ok
+    else
+      {:error, :failed_to_shackle_to_task}
+    end
+  end
+
+  @doc """
+  Command Executus to issue a decree to your task.
   """
   @spec issue(pid(), String.t) :: :ok
   def issue(exec_pid, data) do
