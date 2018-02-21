@@ -54,11 +54,11 @@ defmodule Executus.Worker do
   end
 
   def handle_call(:stop, _from, ~M{%State ospid} = state) do
-    {:stop, :normal, :exec.stop(ospid), state}
+    {:stop, :shutdown, :exec.stop(ospid), state}
   end
 
   def handle_call(:stop_and_wait, _from, ~M{%State ospid} = state) do
-    {:stop, :normal, :exec.stop_and_wait(ospid, 5000), state}
+    {:stop, :shutdown, :exec.stop_and_wait(ospid, 5000), state}
   end
 
   def handle_cast({:send, data}, ~M{%State ospid} = state) do
