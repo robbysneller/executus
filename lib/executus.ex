@@ -100,8 +100,8 @@ defmodule Executus do
   Executus returns the tasks final words.
   """
   @spec halt(pid()) :: :ok | {pid(), :result, Map.t} | {:error, any()}
-  def halt(exec_pid, sync \\ true) do
-    Executus.Worker.stop(exec_pid, sync)
+  def halt(exec_pid) do
+    Executus.Worker.stop(exec_pid, false)
   end
 
 end

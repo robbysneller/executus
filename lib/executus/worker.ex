@@ -10,6 +10,7 @@ defmodule Executus.Worker do
     @moduledoc false
     defstruct [
       caller_pid: nil,
+      caller_pid_ref: nil,
       cmd: nil,
       cmd_opts: [],
       erlexec_ref: nil,
@@ -44,12 +45,13 @@ defmodule Executus.Worker do
 
   def init(opts) do
     caller_pid = opts[:caller_pid]
+    caller_pid_ref = Process.monitor(caller_pid)
     cmd = opts[:cmd]
     redirect = opts[:redirect]
     cmd_opts = opts[:cmd_opts]
     {:ok, erlexec_pid, ospid} = :exec.run(cmd, [:stdin, :stdout, :stderr] ++ cmd_opts)
     erlexec_ref = Process.monitor(erlexec_pid)
-    state = ~M{%State caller_pid, cmd, cmd_opts, erlexec_ref, ospid, redirect}
+    state = ~M{%State caller_pid, caller_pid_ref, cmd, cmd_opts, erlexec_ref, ospid, redirect}
     {:ok, state}
   end
 
@@ -79,26 +81,34 @@ defmodule Executus.Worker do
     {:noreply, state}
   end
 
-  def handle_info({:DOWN, ref, :process, _pid, :normal}, ~M{%State caller_pid} = state) do
+  def handle_info({:DOWN, caller_pid_ref, :process, _pid, _reason}, ~M{%State caller_pid_ref, ospid} = state) do
+    :exec.stop(ospid)
+    {:stop, :normal, state}
+  end
+  def handle_info({:DOWN, _ref, :process, _pid, :normal}, ~M{%State caller_pid, ospid} = state) do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: 0}}, [])
-    {:noreply, state}
+    :exec.stop(ospid)
+    {:stop, :normal, state}
   end
-  def handle_info({:DOWN, _ref, :process, _pid, :port_closed}, ~M{%State caller_pid} = state) do
+  def handle_info({:DOWN, _ref, :process, _pid, :port_closed}, ~M{%State caller_pid, ospid} = state) do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
-    {:noreply, state}
+    :exec.stop(ospid)
+    {:stop, :normal, state}
   end
-  def handle_info({:DOWN, _ref, :process, _pid, :killed}, ~M{%State caller_pid} = state) do
+  def handle_info({:DOWN, _ref, :process, _pid, :killed}, ~M{%State caller_pid, ospid} = state) do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
-    {:noreply, state}
+    :exec.stop(ospid)
+    {:stop, :normal, state}
   end
-  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, exec_status}}, ~M{%State caller_pid} = state) do
+  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, exec_status}}, ~M{%State caller_pid, ospid} = state) do
     status =
       case :exec.status(exec_status) do
         {:status, status} -> status
         {:signal, status, _boolean} -> status
       end
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status}}, [])
-    {:noreply, state}
+    :exec.stop(ospid)
+    {:stop, :normal, state}
   end
 
 end

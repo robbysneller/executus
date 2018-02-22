@@ -6,7 +6,7 @@ defmodule ExecutusTest do
 
   @path "/home/tech/git/executus/test/testing_scripts/"
   @while_script "./executus_while_script.sh"
-  @sleep_script "./executus_sleep_script.sh"
+  # @sleep_script "./executus_sleep_script.sh"
   @echo_script "./executus_echo_script.sh"
 
   def receive_data(worker_pid) do
@@ -74,13 +74,7 @@ defmodule ExecutusTest do
   test "stop process" do
     :exec.debug(0)
     assert {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
-    assert :ok = Executus.halt(worker_pid, false)
-  end
-
-  test "stop and wait for process" do
-    :exec.debug(0)
-    assert {:ok, worker_pid} = Executus.execute(@sleep_script, [sync: false, cd: @path])
-    assert :normal = Executus.halt(worker_pid, true)
+    assert :ok = Executus.halt(worker_pid)
   end
 
   test "redirect" do
