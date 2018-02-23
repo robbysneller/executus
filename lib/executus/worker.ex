@@ -56,10 +56,12 @@ defmodule Executus.Worker do
   end
 
   def handle_call(:stop, _from, ~M{%State ospid} = state) do
+    kill_children(ospid)
     {:stop, :normal, :exec.stop(ospid), state}
   end
 
   def handle_call(:stop_and_wait, _from, ~M{%State ospid} = state) do
+    kill_children(ospid)
     {:stop, :normal, :exec.stop_and_wait(ospid, 5000), state}
   end
 
@@ -82,21 +84,25 @@ defmodule Executus.Worker do
   end
 
   def handle_info({:DOWN, caller_pid_ref, :process, _pid, _reason}, ~M{%State caller_pid_ref, ospid} = state) do
+    kill_children(ospid)
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
   def handle_info({:DOWN, _ref, :process, _pid, :normal}, ~M{%State caller_pid, ospid} = state) do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: 0}}, [])
+    kill_children(ospid)
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
   def handle_info({:DOWN, _ref, :process, _pid, :port_closed}, ~M{%State caller_pid, ospid} = state) do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
+    kill_children(ospid)
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
   def handle_info({:DOWN, _ref, :process, _pid, :killed}, ~M{%State caller_pid, ospid} = state) do
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
+    kill_children(ospid)
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
@@ -107,8 +113,31 @@ defmodule Executus.Worker do
         {:signal, status, _boolean} -> status
       end
     Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status}}, [])
+    kill_children(ospid)
     :exec.stop(ospid)
     {:stop, :normal, state}
+  end
+
+  ##############################
+  # Internal Calls
+  ##############################
+
+  def kill_children(ospid) do
+     ~M{%Executus.Result out} = Executus.execute("pstree -p " <> Integer.to_string(ospid))
+     if out != nil do
+       out = Enum.at(out, 0)
+       if out != nil do
+         out = Regex.scan(~r/(?<=\()(.*?)(?=\))/, out)
+         if out != [] do
+           out = Enum.map(out, fn regex_pair -> Enum.at(regex_pair, 1) end)
+                            |> Enum.map(fn ospids -> String.to_integer(ospids) end)
+           Enum.each(out, fn ospids -> if ospid != ospids do
+             :exec.manage(ospids, [])
+             :exec.stop(ospids) end
+           end)
+         end
+       end
+     end
   end
 
 end

@@ -75,18 +75,6 @@ defmodule Executus do
   end
 
   @doc """
-  Command Executus to link you to your task.
-  """
-  @spec shackle(pid()) :: :ok | {:error, any()}
-  def shackle(worker_pid) do
-    if Process.link(worker_pid) do
-      :ok
-    else
-      {:error, :failed_to_shackle_to_task}
-    end
-  end
-
-  @doc """
   Command Executus to issue a decree to your task.
   """
   @spec issue(pid(), String.t) :: :ok

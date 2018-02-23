@@ -88,10 +88,4 @@ defmodule ExecutusTest do
     assert {:ok, _worker_pid} = Executus.execute("sudo " <> @while_script, [sync: false, cd: @path])
   end
 
-  test "shackle to task" do
-    :exec.debug(0)
-    assert {:ok, worker_pid} = Executus.execute(@while_script, [sync: false, cd: @path])
-    assert :ok = Executus.shackle(worker_pid)
-  end
-
 end
