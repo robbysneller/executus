@@ -40,7 +40,7 @@ defmodule Executus do
   If sync blocks until Executus returns the result of the command.
   """
   @spec execute(String.t, cmd_opts) ::
-    {:ok, pid()} | {:ok, [String.t, ...]} | {:error, any()}
+    {:ok, pid()} | %Result{err: String.t | nil, out: String.t | nil, status: integer()} | {:error, any()}
   def execute(cmd, cmd_opts \\ []) do
     {sync, cmd_opts} =
       case Keyword.has_key?(cmd_opts, :sync) do

@@ -10,7 +10,7 @@ by adding `executus` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:executus, "~> 0.1.0"}
+    {:executus, "~> 0.3.0"}
   ]
 end
 ```
