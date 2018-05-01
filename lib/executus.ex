@@ -11,6 +11,7 @@ defmodule Executus do
   ##############################
 
   @type cmd_opt ::
+    {:debug, boolean} |
     {:sync, boolean} |
     {:cd, Path.t} |
     {:user, String.t} |
@@ -42,17 +43,28 @@ defmodule Executus do
   @spec execute(String.t, cmd_opts) ::
     {:ok, pid()} | %Result{err: String.t | nil, out: String.t | nil, status: integer()} | {:error, any()}
   def execute(cmd, cmd_opts \\ []) do
+    {debug, cmd_opts} =
+      case Keyword.has_key?(cmd_opts, :debug) do
+        true -> Keyword.pop(cmd_opts, :debug)
+        false -> {false, cmd_opts}
+      end
     {sync, cmd_opts} =
       case Keyword.has_key?(cmd_opts, :sync) do
         true -> Keyword.pop(cmd_opts, :sync)
         false -> {true, cmd_opts}
       end
+    if debug do
+      if sync do
+        IO.puts "EXECUTUS SHALL SUPERVISE " <> cmd <> " AS IT COMPLETES ITS TASK"
+      else
+        IO.puts "EXECUTUS HAS COMMANDED " <> cmd <> " TO RUN WITH SUPERVISION"
+      end
+    end
     {redirect, cmd_opts} =
       case Keyword.has_key?(cmd_opts, :redirect) do
         true -> Keyword.pop(cmd_opts, :redirect)
         false -> {false, cmd_opts}
       end
-    cmd = String.to_charlist(cmd)
     cmd_opts = Enum.map(cmd_opts, fn {key, value} ->
       if is_binary(value) do
         {key, String.to_charlist(value)}
@@ -60,17 +72,19 @@ defmodule Executus do
         {key, value}
       end
     end)
+    if debug, do: IO.puts "EXECUTUS WILL NOW ISSUE " <> cmd
     if sync do
-      {_, output} = :exec.run(cmd, [:sync, :stdin, :stdout, :stderr] ++ cmd_opts)
+      {_, output} = :exec.run(String.to_charlist(cmd), [:sync, :stdin, :stdout, :stderr] ++ cmd_opts)
       status =
         case Keyword.get(output, :exit_status) do
           nil -> 0
           num -> num
         end
       {:status, status} = :exec.status(status)
+      if debug, do: IO.puts "THE COMMAND " <> cmd <> " HAS FINISHED ITS EXECUTION"
       ~M{%Result err: Keyword.get(output, :stderr), out: Keyword.get(output, :stdout), status}
     else
-      {:ok, _worker_pid} = Executus.Worker.DynamicSupervisor.start_child(self(), cmd, redirect, cmd_opts)
+      {:ok, _worker_pid} = Executus.Worker.DynamicSupervisor.start_child(self(), String.to_charlist(cmd), redirect, debug, cmd_opts)
     end
   end
 
