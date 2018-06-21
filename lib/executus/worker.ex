@@ -131,23 +131,17 @@ defmodule Executus.Worker do
     cmd = List.to_string(cmd)
     if debug, do: IO.puts "EXECUTUS WILL CHECK FOR CHILDREN ABANDONED BY " <> cmd
     ~M{%Executus.Result out} = Executus.execute("pstree -p " <> Integer.to_string(ospid))
-    if out != nil do
-      out = Enum.at(out, 0)
-      if out != nil do
-        out = Regex.scan(~r/(?<=\()(.*?)(?=\))/, out)
-        if out != [] do
-          out = Enum.map(out, fn regex_pair -> Enum.at(regex_pair, 1) end)
-                |> Enum.map(fn ospids -> String.to_integer(ospids) end)
-          if debug, do: IO.puts "EXECUTUS FOUND THESE CHILDREN ABANDONED BY " <> cmd <> ": "
-          if debug, do: IO.inspect out
-          Enum.each(out, fn ospids -> if ospid != ospids do
-              :exec.manage(ospids, [])
-              :exec.stop(ospids)
-            end
-          end)
-          if debug, do: IO.puts "EXECUTUS FINISHED KILLING CHILDREN ABANDONED BY " <> cmd
+    if out != "" do
+      out = Regex.scan(~r/[0-9,]+/, out)
+      Enum.each(out, fn ospids ->
+        [ospids] = ospids
+        {ospids, ""} = Integer.parse(ospids)
+        if ospid != ospids do
+          :exec.manage(ospids, [])
+          :exec.stop(ospids)
         end
-      end
+      end)
+      if debug, do: IO.puts "EXECUTUS FINISHED KILLING CHILDREN ABANDONED BY " <> cmd
     else
       if debug, do: IO.puts "EXECUTUS FOUND NO CHILDREN BELONGING TO " <> cmd
     end

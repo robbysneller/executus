@@ -8,6 +8,7 @@ defmodule ExecutusTest do
   @while_script "./executus_while_script.sh"
   # @sleep_script "./executus_sleep_script.sh"
   @echo_script "./executus_echo_script.sh"
+  @spawn_script "./executus_spawn_child_script.sh"
 
   def receive_data(worker_pid) do
     receive do
@@ -25,67 +26,81 @@ defmodule ExecutusTest do
   end
 
   test "async Executus call" do
-    :exec.debug(0)
-    {:ok, worker_pid} = Executus.execute(@while_script, [debug: true, sync: false, cd: @path])
+    # :exec.debug(0)
+    {:ok, worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
     assert_receive {^worker_pid, :data, :out, _data}
   end
 
   test "sync Executus call" do
-    :exec.debug(0)
-    assert %Executus.Result{err: nil, out: ["tech\n"], status: 0} = Executus.execute("whoami", [debug: true, user: "tech"])#, sync: true)
+    # :exec.debug(0)
+    assert %Executus.Result{err: "", out: "tech\n", status: 0} = Executus.execute("whoami", [debug: false, user: "tech"])#, sync: true)
   end
 
   test "kill os process" do
-    :exec.debug(0)
-    Executus.execute("sudo pkill -f " <> @while_script, [debug: true])
-    {:ok, worker_pid} = Executus.execute(@while_script, [debug: true, sync: false, cd: @path])
-    Executus.execute("pkill -f " <> @while_script, [debug: true])
+    # :exec.debug(0)
+    Executus.execute("sudo pkill -f " <> @while_script, [debug: false])
+    {:ok, worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
+    Executus.execute("pkill -f " <> @while_script, [debug: false])
     assert_receive {^worker_pid, :data, :out, _data}
-    assert_receive {_pid, :result, %Executus.Result{err: nil, out: nil, status: :sigterm}}
+    assert_receive {_pid, :result, %Executus.Result{err: "", out: "", status: :sigterm}}
   end
 
   test "kill erlexec process" do
-    :exec.debug(0)
-    Executus.execute("sudo pkill -f " <> @while_script, [debug: true])
-    {:ok, _worker_pid} = Executus.execute(@while_script, [debug: true, sync: false, cd: @path])
-    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @while_script, [debug: true])
-    Enum.each(String.split(List.first(out)),
+    # :exec.debug(0)
+    Executus.execute("sudo pkill -f " <> @while_script, [debug: false])
+    {:ok, _worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
+    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
+    Enum.each(String.split(out),
       fn ospid ->
         Process.exit(:exec.pid(String.to_integer(ospid)), :kill)
       end
     )
-    assert_receive {_pid, :result, %Executus.Result{err: nil, out: nil, status: :erlexec_process_crashed}}
+    assert_receive {_pid, :result, %Executus.Result{err: "", out: "", status: :erlexec_process_crashed}}
   end
 
   test "pass Executus bad command" do
-    :exec.debug(0)
-    assert %Executus.Result{err: _result, out: nil, status: 127} = Executus.execute("sfdgsdgfkaf", [debug: true])
-    assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [debug: true, sync: false])
+    # :exec.debug(0)
+    assert %Executus.Result{err: _result, out: "", status: 127} = Executus.execute("sfdgsdgfkaf", [debug: false])
+    assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [debug: false, sync: false])
     assert_receive {^worker_pid, :data, :err, _data}
   end
 
   test "send message to process" do
-    :exec.debug(0)
-    {:ok, worker_pid} = Executus.execute(@echo_script, [debug: true, sync: false, cd: @path])
+    # :exec.debug(0)
+    {:ok, worker_pid} = Executus.execute(@echo_script, [debug: false, sync: false, cd: @path])
     :ok = Executus.issue(worker_pid, "These mortal infidels, my lord! They have invaded your sanctum and seek to steal your secrets!\n")
     assert_receive {^worker_pid, :data, :out, _data}
   end
 
   test "stop process" do
-    :exec.debug(0)
-    assert {:ok, worker_pid} = Executus.execute(@while_script, [debug: true, sync: false, cd: @path])
+    # :exec.debug(0)
+    assert {:ok, worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
     assert :ok = Executus.halt(worker_pid)
   end
 
   test "redirect" do
-    :exec.debug(0)
-    assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [debug: true, sync: false, redirect: true])
+    # :exec.debug(0)
+    assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [debug: false, sync: false, redirect: true])
     assert_receive {^worker_pid, :data, :out, _data}
   end
 
   test "sudo" do
-    :exec.debug(0)
-    assert {:ok, _worker_pid} = Executus.execute("sudo " <> @while_script, [debug: true, sync: false, cd: @path])
+    # :exec.debug(0)
+    assert {:ok, _worker_pid} = Executus.execute("sudo " <> @while_script, [debug: false, sync: false, cd: @path])
+  end
+
+  test "children get murdered" do
+    # :exec.debug(0)
+    Executus.execute("sudo pkill -f " <> @while_script, [debug: false])
+    Executus.execute("sudo pkill -f " <> @spawn_script, [debug: false])
+    {:ok, worker_pid} = Executus.execute(@spawn_script, [debug: false, sync: false, cd: @path])
+    Process.sleep(10)
+    Executus.halt(worker_pid)
+    Process.sleep(10)
+    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
+    assert out == ""
+    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @spawn_script, [debug: false])
+    assert out == ""
   end
 
 end

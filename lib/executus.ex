@@ -27,8 +27,8 @@ defmodule Executus do
     terminated.
     """
     defstruct [
-      err: nil,
-      out: nil,
+      err: "",
+      out: "",
       status: nil,
     ]
     @type t :: %__MODULE__{}
@@ -41,7 +41,7 @@ defmodule Executus do
   If sync blocks until Executus returns the result of the command.
   """
   @spec execute(String.t, cmd_opts) ::
-    {:ok, pid()} | %Result{err: String.t | nil, out: String.t | nil, status: integer()} | {:error, any()}
+    {:ok, pid()} | %Result{err: String.t, out: String.t, status: integer()} | {:error, any()}
   def execute(cmd, cmd_opts \\ []) do
     {debug, cmd_opts} =
       case Keyword.has_key?(cmd_opts, :debug) do
@@ -80,9 +80,19 @@ defmodule Executus do
           nil -> 0
           num -> num
         end
+      stderr =
+        case Keyword.get(output, :stderr) do
+          nil -> ""
+          stderr -> Enum.join(stderr, "")
+        end
+      stdout =
+        case Keyword.get(output, :stdout) do
+          nil -> ""
+          stdout -> Enum.join(stdout, "")
+        end
       {:status, status} = :exec.status(status)
       if debug, do: IO.puts "THE COMMAND " <> cmd <> " HAS FINISHED ITS EXECUTION"
-      ~M{%Result err: Keyword.get(output, :stderr), out: Keyword.get(output, :stdout), status}
+      ~M{%Result err: stderr, out: stdout, status}
     else
       {:ok, _worker_pid} = Executus.Worker.DynamicSupervisor.start_child(self(), String.to_charlist(cmd), redirect, debug, cmd_opts)
     end
