@@ -4,9 +4,8 @@ defmodule ExecutusTest do
 
   import ShorterMaps
 
-  @path "/home/tech/git/executus/test/testing_scripts/"
+  @path "#{:code.priv_dir(:executus)}/testing_scripts/"
   @while_script "./executus_while_script.sh"
-  # @sleep_script "./executus_sleep_script.sh"
   @echo_script "./executus_echo_script.sh"
   @spawn_script "./executus_spawn_child_script.sh"
 
@@ -33,7 +32,9 @@ defmodule ExecutusTest do
 
   test "sync Executus call" do
     # :exec.debug(0)
-    assert %Executus.Result{err: "", out: "tech\n", status: 0} = Executus.execute("whoami", [debug: false, user: "tech"])#, sync: true)
+    user = Application.get_env(:erlexec, :user) |> String.Chars.to_string()
+    user_match = "#{user}\n"
+    assert %Executus.Result{err: "", out: ^user_match, status: 0} = Executus.execute("whoami", [debug: false, user: user])
   end
 
   test "kill os process" do

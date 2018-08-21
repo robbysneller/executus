@@ -74,7 +74,7 @@ defmodule Executus do
     end)
     if debug, do: IO.puts "EXECUTUS WILL NOW ISSUE " <> cmd
     if sync do
-      {_, output} = :exec.run(String.to_charlist(cmd), [:sync, :stdin, :stdout, :stderr] ++ cmd_opts)
+      {_, output} = :exec.run(String.to_charlist(cmd), [:sync, :stdin, :stdout, :stderr, :kill_group, group: 0] ++ cmd_opts)
       status =
         case Keyword.get(output, :exit_status) do
           nil -> 0
