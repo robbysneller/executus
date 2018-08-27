@@ -25,13 +25,9 @@ defmodule Executus.Worker do
   # API
   ##############################
 
-  def start_link(opts) do
-    GenServer.start_link(__MODULE__, opts)
-  end
+  def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
 
-  def send(exec_pid, data) do
-    GenServer.cast(exec_pid, {:send, data})
-  end
+  def send(exec_pid, data), do: GenServer.cast(exec_pid, {:send, data})
 
   def stop(exec_pid, sync) do
     if sync do
@@ -40,6 +36,8 @@ defmodule Executus.Worker do
       GenServer.call(exec_pid, :stop)
     end
   end
+
+  def signal(exec_pid, signal), do: GenServer.call(exec_pid, {:signal, signal})
 
   ##############################
   # GenServer Callbacks
@@ -72,6 +70,10 @@ defmodule Executus.Worker do
     # notification of OS process dying.  This will allow us to respond to
     # caller with an Executus.Result struct
     {:reply, :normal, :exec.stop_and_wait(ospid, 5000), %{state|halt: true}}
+  end
+
+  def handle_call({:signal, signal}, _from, ~M{%State ospid} = state) do
+    {:reply, :exec.kill(ospid, get_signal(signal)), state}
   end
 
   def handle_cast({:send, data}, ~M{%State debug, ospid} = state) do
@@ -130,5 +132,38 @@ defmodule Executus.Worker do
   ##############################
   # Internal Calls
   ##############################
+
+  defp get_signal(:HUP),    do: 1
+  defp get_signal(:INT),    do: 2
+  defp get_signal(:QUIT),   do: 3
+  defp get_signal(:ILL),    do: 4
+  defp get_signal(:TRAP),   do: 5
+  defp get_signal(:ABRT),   do: 6
+  defp get_signal(:BUS),    do: 7
+  defp get_signal(:FPE),    do: 8
+  defp get_signal(:KILL),   do: 9
+  defp get_signal(:USR1),   do: 10
+  defp get_signal(:SEGV),   do: 11
+  defp get_signal(:USR2),   do: 12
+  defp get_signal(:PIPE),   do: 13
+  defp get_signal(:ALRM),   do: 14
+  defp get_signal(:TERM),   do: 15
+  defp get_signal(:STKFLT), do: 16
+  defp get_signal(:CHLD),   do: 17
+  defp get_signal(:CONT),   do: 18
+  defp get_signal(:STOP),   do: 19
+  defp get_signal(:TSTP),   do: 20
+  defp get_signal(:TTIN),   do: 21
+  defp get_signal(:TTOU),   do: 22
+  defp get_signal(:URG),    do: 23
+  defp get_signal(:XCPU),   do: 24
+  defp get_signal(:XFSZ),   do: 25
+  defp get_signal(:VTALRM), do: 26
+  defp get_signal(:PROF),   do: 27
+  defp get_signal(:WINCH),  do: 28
+  defp get_signal(:POLL),   do: 29
+  defp get_signal(:PWR),    do: 30
+  defp get_signal(:SYS),    do: 31
+  defp get_signal(signal),  do: signal
 
 end

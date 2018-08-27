@@ -102,9 +102,7 @@ defmodule Executus do
   Command Executus to issue a decree to your task.
   """
   @spec issue(pid(), String.t) :: :ok
-  def issue(exec_pid, data) do
-    Executus.Worker.send(exec_pid, data)
-  end
+  def issue(exec_pid, data), do: Executus.Worker.send(exec_pid, data)
 
   @doc """
   Command Executus to abandon your task.
@@ -112,8 +110,14 @@ defmodule Executus do
   Executus returns the tasks final words.
   """
   @spec halt(pid()) :: :ok | {pid(), :result, Map.t} | {:error, any()}
-  def halt(exec_pid) do
-    Executus.Worker.stop(exec_pid, false)
-  end
+  def halt(exec_pid), do: Executus.Worker.stop(exec_pid, false)
+
+  @doc """
+  Send signal to OS process
+
+  Returns :ok
+  """
+  @spec signal(pid(), atom()) :: :ok | {:error, any()}
+  def signal(exec_pid, signal), do: Executus.Worker.signal(exec_pid, signal)
 
 end

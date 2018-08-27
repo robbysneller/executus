@@ -104,4 +104,18 @@ defmodule ExecutusTest do
     assert out == ""
   end
 
+  test "process receives correct signal" do
+    {:ok, worker_pid} = Executus.execute(@spawn_script, [debug: false, sync: false, cd: @path])
+    Process.sleep(10)
+    Executus.signal(worker_pid, :INT)
+    Process.sleep(10)
+    assert_receive {_pid, :result, %Executus.Result{status: 129}}
+
+    {:ok, worker_pid} = Executus.execute(@spawn_script, [debug: false, sync: false, cd: @path])
+    Process.sleep(10)
+    Executus.signal(worker_pid, :TERM)
+    Process.sleep(10)
+    assert_receive {_pid, :result, %Executus.Result{status: :sigterm}}
+  end
+
 end
