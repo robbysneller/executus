@@ -1,7 +1,5 @@
 defmodule Executus do
 
-  import ShorterMaps
-
   @moduledoc """
   A Majordomo for your OS!
   """
@@ -74,25 +72,30 @@ defmodule Executus do
     end)
     if debug, do: IO.puts "EXECUTUS WILL NOW ISSUE " <> cmd
     if sync do
-      {_, output} = :exec.run(String.to_charlist(cmd), [:sync, :stdin, :stdout, :stderr, :kill_group, group: 0] ++ cmd_opts)
-      status =
-        case Keyword.get(output, :exit_status) do
-          nil -> 0
-          num -> num
-        end
-      stderr =
-        case Keyword.get(output, :stderr) do
-          nil -> ""
-          stderr -> Enum.join(stderr, "")
-        end
-      stdout =
-        case Keyword.get(output, :stdout) do
-          nil -> ""
-          stdout -> Enum.join(stdout, "")
-        end
-      {:status, status} = :exec.status(status)
-      if debug, do: IO.puts "THE COMMAND " <> cmd <> " HAS FINISHED ITS EXECUTION"
-      ~M{%Result err: stderr, out: stdout, status}
+      case :exec.run(String.to_charlist(cmd), [:sync, :stdin, :stdout, :stderr, :kill_group, group: 0] ++ cmd_opts) do
+        {:ok, output} ->
+          status =
+            case Keyword.get(output, :exit_status) do
+              nil -> 0
+              num -> num
+            end
+          stderr =
+            case Keyword.get(output, :stderr) do
+              nil -> ""
+              stderr -> Enum.join(stderr, "")
+            end
+          stdout =
+            case Keyword.get(output, :stdout) do
+              nil -> ""
+              stdout -> Enum.join(stdout, "")
+            end
+          {:status, status} = :exec.status(status)
+          if debug, do: IO.puts "THE COMMAND " <> cmd <> " HAS FINISHED ITS EXECUTION"
+          %Result{err: stderr, out: stdout, status: status}
+        {:error, output} ->
+          if debug, do: IO.puts "THE COMMAND " <> cmd <> " HAS FINISHED ITS EXECUTION"
+          %Result{err: inspect(output), out: "", status: 1}
+      end
     else
       {:ok, _worker_pid} = Executus.Worker.DynamicSupervisor.start_child(self(), String.to_charlist(cmd), redirect, debug, cmd_opts)
     end

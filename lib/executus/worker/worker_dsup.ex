@@ -10,11 +10,7 @@ defmodule Executus.Worker.DynamicSupervisor do
   end
 
   def start_child(caller_pid, cmd, redirect, debug, cmd_opts) do
-    spec = Supervisor.Spec.worker(
-      Executus.Worker,
-      [[{:caller_pid, caller_pid}, {:cmd, cmd}, {:redirect, redirect}, {:debug, debug}, {:cmd_opts, cmd_opts}]],
-      restart: :temporary
-    )
+    spec = Supervisor.child_spec({Executus.Worker, [{:caller_pid, caller_pid}, {:cmd, cmd}, {:redirect, redirect}, {:debug, debug}, {:cmd_opts, cmd_opts}]}, restart: :temporary)
     {:ok, _pid} = DynamicSupervisor.start_child(__MODULE__, spec)
   end
 
