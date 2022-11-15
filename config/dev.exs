@@ -1,4 +1,4 @@
 use Mix.Config
 
-config :erlexec, user: 'user'
-config :erlexec, limit_users: ['user']
+config :erlexec, user: 'tech'
+config :erlexec, limit_users: ['tech']

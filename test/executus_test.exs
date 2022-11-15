@@ -2,8 +2,6 @@ defmodule ExecutusTest do
   use ExUnit.Case
   doctest Executus
 
-  import ShorterMaps
-
   @path "#{:code.priv_dir(:executus)}/testing_scripts/"
   @while_script "./executus_while_script.sh"
   @echo_script "./executus_echo_script.sh"
@@ -50,7 +48,7 @@ defmodule ExecutusTest do
     # :exec.debug(0)
     Executus.execute("sudo pkill -f " <> @while_script, [debug: false])
     {:ok, _worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
-    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
+    %Executus.Result{out: out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
     Enum.each(String.split(out),
       fn ospid ->
         Process.exit(:exec.pid(String.to_integer(ospid)), :kill)
@@ -61,7 +59,7 @@ defmodule ExecutusTest do
 
   test "pass Executus bad command" do
     # :exec.debug(0)
-    assert %Executus.Result{err: _result, out: "", status: 127} = Executus.execute("sfdgsdgfkaf", [debug: false])
+    assert %Executus.Result{err: _result, out: "", status: 1} = Executus.execute("sfdgsdgfkaf", [debug: false])
     assert {:ok, worker_pid} = Executus.execute("sfdgsdgfkaf", [debug: false, sync: false])
     assert_receive {^worker_pid, :data, :err, _data}
   end
@@ -98,9 +96,9 @@ defmodule ExecutusTest do
     Process.sleep(10)
     Executus.halt(worker_pid)
     Process.sleep(10)
-    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
+    %Executus.Result{out: out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
     assert out == ""
-    ~M{%Executus.Result out} = Executus.execute("pgrep -f " <> @spawn_script, [debug: false])
+    %Executus.Result{out: out} = Executus.execute("pgrep -f " <> @spawn_script, [debug: false])
     assert out == ""
   end
 
@@ -109,7 +107,7 @@ defmodule ExecutusTest do
     Process.sleep(10)
     Executus.signal(worker_pid, :INT)
     Process.sleep(10)
-    assert_receive {_pid, :result, %Executus.Result{status: 129}}
+    assert_receive {_pid, :result, %Executus.Result{status: :sigint}}
 
     {:ok, worker_pid} = Executus.execute(@spawn_script, [debug: false, sync: false, cd: @path])
     Process.sleep(10)

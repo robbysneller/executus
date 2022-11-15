@@ -6,7 +6,7 @@ defmodule Executus.Worker.DynamicSupervisor do
   #############
 
   def start_link(_opts) do
-    DynamicSupervisor.start_link(__MODULE__, [], [name: __MODULE__])
+    DynamicSupervisor.start_link(__MODULE__, [], name: __MODULE__)
   end
 
   def start_child(caller_pid, cmd, redirect, debug, cmd_opts) do
@@ -18,10 +18,9 @@ defmodule Executus.Worker.DynamicSupervisor do
   # GenServer Callbacks
   ##############################
 
-  def init([]) do
+  def init(_) do
     DynamicSupervisor.init(
-      strategy: :one_for_one,
-      name: Executus.Worker.DynamicSupervisor
+      strategy: :one_for_one
     )
   end
 

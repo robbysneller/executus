@@ -1,8 +1,6 @@
 defmodule Executus.Worker do
   use GenServer
 
-  import ShorterMaps
-
   @type ospid() :: integer()
   @type osgid() :: integer()
 
@@ -52,11 +50,11 @@ defmodule Executus.Worker do
     redirect = opts[:redirect]
     {:ok, erlexec_pid, ospid} = :exec.run(cmd, [:stdin, :stdout, :stderr, :monitor, :kill_group, group: 0] ++ cmd_opts)
     erlexec_ref = Process.monitor(erlexec_pid)
-    state = ~M{%State caller_pid, caller_pid_ref, cmd, cmd_opts, erlexec_ref, debug, ospid, redirect}
+    state = %State{caller_pid: caller_pid, caller_pid_ref: caller_pid_ref, cmd: cmd, cmd_opts: cmd_opts, erlexec_ref: erlexec_ref, debug: debug, ospid: ospid, redirect: redirect}
     {:ok, state}
   end
 
-  def handle_call(:stop, _from, ~M{%State debug, ospid} = state) do
+  def handle_call(:stop, _from, %State{debug: debug, ospid: ospid} = state) do
     if debug, do: IO.puts "EXECUTUS KILLING OSPID " <> Integer.to_string(ospid)
     # Reply to caller with stop status.  This worker will stop on monitor
     # notification of OS process dying.  This will allow us to respond to
@@ -64,7 +62,7 @@ defmodule Executus.Worker do
     {:reply, :exec.stop(ospid), %{state|halt: true}}
   end
 
-  def handle_call(:stop_and_wait, _from, ~M{%State debug, ospid} = state) do
+  def handle_call(:stop_and_wait, _from, %State{debug: debug, ospid: ospid} = state) do
     if debug, do: IO.puts "EXECUTUS WILL KILL OSPID " <> Integer.to_string(ospid) <> " AND WAIT 5 SECONDS"
     # Reply to caller with stop status.  This worker will stop on monitor
     # notification of OS process dying.  This will allow us to respond to
@@ -72,17 +70,17 @@ defmodule Executus.Worker do
     {:reply, :normal, :exec.stop_and_wait(ospid, 5000), %{state|halt: true}}
   end
 
-  def handle_call({:signal, signal}, _from, ~M{%State ospid} = state) do
+  def handle_call({:signal, signal}, _from, %State{ ospid: ospid} = state) do
     {:reply, :exec.kill(ospid, get_signal(signal)), state}
   end
 
-  def handle_cast({:send, data}, ~M{%State debug, ospid} = state) do
+  def handle_cast({:send, data}, %State{debug: debug, ospid: ospid} = state) do
     :exec.send(ospid, data)
     if debug, do: IO.puts "EXECUTUS HAS ISSUED " <> data <> " TO OSPID " <> Integer.to_string(ospid)
     {:noreply, state}
   end
 
-  def handle_info({:stderr, _ospid, data}, ~M{%State caller_pid, redirect} = state) do
+  def handle_info({:stderr, _ospid, data}, %State{caller_pid: caller_pid, redirect: redirect} = state) do
     if redirect do
       Process.send(caller_pid, {self(), :data, :out, data}, [])
     else
@@ -90,41 +88,41 @@ defmodule Executus.Worker do
     end
     {:noreply, state}
   end
-  def handle_info({:stdout, _ospid, data}, ~M{%State caller_pid} = state) do
+  def handle_info({:stdout, _ospid, data}, %State{caller_pid: caller_pid} = state) do
     Process.send(caller_pid, {self(), :data, :out, data}, [])
     {:noreply, state}
   end
 
   # Down message from monitor on caller process
-  def handle_info({:DOWN, caller_pid_ref, :process, _pid, _reason}, ~M{%State caller_pid_ref, ospid} = state) do
+  def handle_info({:DOWN, caller_pid_ref, :process, _pid, _reason}, %State{caller_pid_ref: caller_pid_ref, ospid: ospid} = state) do
     # Stop os process
     :exec.stop(ospid)
     # Stop this worker since there is no longer any caller to reply to
     {:stop, :normal, state}
   end
   # Down messages from erlexec monitor on external process
-  def handle_info({:DOWN, _ref, :process, _pid, :normal}, ~M{%State caller_pid, ospid, halt} = state) do
+  def handle_info({:DOWN, _ref, :process, _pid, :normal}, %State{caller_pid: caller_pid, ospid: ospid, halt: halt} = state) do
     status =
       case halt do
         true -> :halt
            _ -> 0
       end
-    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status}}, [])
+    Process.send(caller_pid, {self(), :result, %Executus.Result{status: status}}, [])
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
-  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, exec_status}}, ~M{%State caller_pid, ospid} = state) do
+  def handle_info({:DOWN, _ref, :process, _pid, {:exit_status, exec_status}}, %State{caller_pid: caller_pid, ospid: ospid} = state) do
     status =
       case :exec.status(exec_status) do
         {:status, status} -> status
         {:signal, status, _boolean} -> status
       end
-    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status}}, [])
+    Process.send(caller_pid, {self(), :result, %Executus.Result{status: status}}, [])
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
-  def handle_info({:DOWN, _ref, :process, _pid, _reason}, ~M{%State caller_pid, ospid} = state) do
-    Process.send(caller_pid, {self(), :result, ~M{%Executus.Result status: :erlexec_process_crashed}}, [])
+  def handle_info({:DOWN, _ref, :process, _pid, _reason}, %State{caller_pid: caller_pid, ospid: ospid} = state) do
+    Process.send(caller_pid, {self(), :result, %Executus.Result{status: :erlexec_process_crashed}}, [])
     :exec.stop(ospid)
     {:stop, :normal, state}
   end
