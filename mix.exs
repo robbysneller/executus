@@ -11,7 +11,11 @@ defmodule Executus.Mixfile do
       description: description(),
       package: package(),
       deps: deps(),
-      name: "Executus",
+      # this makes dialyzer include mix behaviors in the PLT so that
+      # dialyxir doesn't complain about our mix tasks and unknown
+      # mix module behaviors, thanks Stack Overflow: https://stackoverflow.com/questions/51208388/how-to-fix-dialyzer-callback-info-about-the-behaviour-is-not-available
+      dialyzer: [plt_add_apps: [:mix]],
+      name: "Executus"
     ]
   end
 
@@ -27,7 +31,8 @@ defmodule Executus.Mixfile do
   defp deps do
     [
       {:ex_doc, "~> 0.16", only: :dev, runtime: false},
-      {:erlexec, "2.0.6"}
+      {:erlexec, "2.0.6"},
+      {:dialyxir, "~> 1.1", only: [:dev, :test], runtime: false}
     ]
   end
 
