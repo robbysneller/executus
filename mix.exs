@@ -27,7 +27,7 @@ defmodule Executus.Mixfile do
   defp deps do
     [
       {:ex_doc, "~> 0.16", only: :dev, runtime: false},
-      {:erlexec, "~> 1.7"}
+      {:erlexec, "2.0.6"}
     ]
   end
 
