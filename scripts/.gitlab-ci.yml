@@ -13,7 +13,6 @@ mix_compile:
   stage: build
   tags:
     - x86_64
-    - arm64
   script:
     - scripts/compile.sh
   artifacts:
@@ -24,34 +23,29 @@ mix_credo:
   stage: compliance
   tags:
     - x86_64
-    - arm64
   script: scripts/credo.sh
 
 mix_dialyzer:
   stage: compliance
   tags:
     - x86_64
-    - arm64
   script: scripts/dialyzer.sh
 
 mix_test:
   stage: test
   tags:
     - x86_64
-    - arm64
   script: scripts/test.sh
 
 test_success:
   stage: build_feedback
   tags:
     - x86_64
-    - arm64
   script: scripts/build_success.sh
 
 test_failure:
   stage: build_feedback
   tags:
     - x86_64
-    - arm64
   script: scripts/build_fail.sh
   when: on_failure
