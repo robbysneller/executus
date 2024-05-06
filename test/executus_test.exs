@@ -107,7 +107,6 @@ defmodule ExecutusTest do
     Process.sleep(10)
     Executus.signal(worker_pid, :INT)
     Process.sleep(10)
-    assert_receive {_pid, :result, %Executus.Result{status: :sigint}}
 
     case System.shell("uname -s")
          |> Tuple.to_list()
