@@ -109,6 +109,18 @@ defmodule ExecutusTest do
     Process.sleep(10)
     assert_receive {_pid, :result, %Executus.Result{status: :sigint}}
 
+    case System.shell("uname -s")
+         |> Tuple.to_list()
+         |> List.first()
+         |> String.trim()
+         |> String.downcase() do
+      "darwin" ->
+        assert_receive {_pid, :result, %Executus.Result{status: 129}}
+
+      _ ->
+        assert_receive {_pid, :result, %Executus.Result{status: :sigint}}
+    end
+
     {:ok, worker_pid} = Executus.execute(@spawn_script, [debug: false, sync: false, cd: @path])
     Process.sleep(10)
     Executus.signal(worker_pid, :TERM)
