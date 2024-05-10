@@ -25,13 +25,11 @@ defmodule ExecutusTest do
   test "async Executus call" do
     # :exec.debug(0)
     {:ok, worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
-    IO.puts(@path)
     assert_receive {^worker_pid, :data, :out, _data}
   end
 
   test "sync Executus call" do
     # :exec.debug(0)
-    IO.puts(@path)
     user = Application.get_env(:erlexec, :user) |> String.Chars.to_string()
     user_match = "#{user}\n"
     assert %Executus.Result{err: "", out: ^user_match, status: 0} = Executus.execute("whoami", [debug: false, user: user])
@@ -42,7 +40,6 @@ defmodule ExecutusTest do
     Executus.execute("sudo pkill -f " <> @while_script, [debug: false])
     {:ok, worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
     Executus.execute("pkill -f " <> @while_script, [debug: false])
-    IO.puts(@path)
     assert_receive {^worker_pid, :data, :out, _data}
     assert_receive {_pid, :result, %Executus.Result{err: "", out: "", status: :sigterm}}
   end
@@ -53,7 +50,6 @@ defmodule ExecutusTest do
     {:ok, _worker_pid} = Executus.execute(@while_script, [debug: false, sync: false, cd: @path])
     %Executus.Result{out: out} = Executus.execute("pgrep -f " <> @while_script, [debug: false])
     Enum.each(String.split(out),
-    IO.puts(@path)
       fn ospid ->
         Process.exit(:exec.pid(String.to_integer(ospid)), :kill)
       end
