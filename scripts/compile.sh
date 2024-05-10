@@ -3,6 +3,7 @@ this_script_path=`realpath $0`
 this_script_name=`basename $this_script_path`
 this_script_dir=`dirname $this_script_path`
 . ${this_script_dir}/env.sh
+echo Script dir is ${this_script_dir}
 
 mix escript.install hex protobuf --force
 asdf reshim
