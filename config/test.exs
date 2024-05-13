@@ -1,4 +1,4 @@
 use Mix.Config
 
-config :erlexec, user: 'tech'
-config :erlexec, limit_users: ['tech']
+config :erlexec, user: 'gitlab-runner'
+config :erlexec, limit_users: ['gitlab-runner', 'tech']

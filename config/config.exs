@@ -21,9 +21,9 @@ use Mix.Config
 #     config :logger, level: :info
 #
 
-config :erlexec, limit_users: ['tech']
+config :erlexec, limit_users: ['gitlab-runner', 'tech']
 config :erlexec, root: true
-config :erlexec, user: 'tech'
+config :erlexec, user: 'gitlab-runner'
 
 # It is also possible to import configuration files, relative to this
 # directory. For example, you can emulate configuration per environment
